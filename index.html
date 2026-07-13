@@ -332,7 +332,7 @@ function rangeChart(elId, drillId, rows) {
   const W=840, labelW=210, rightPad=64, rowH=44, topPad=8, axisH=26;
   const H = topPad + rows.length*rowH + axisH;
   const plotW = W - labelW - rightPad;
-  const maxV = Math.max(...rows.map(r=>r.stats.p75), 1) * 1.12;
+  const maxV = Math.max(...rows.map(r=>Math.max(r.stats.p75, r.stats.mean)), 1) * 1.12;
   const x = v => labelW + (v/maxV)*plotW;
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns,"svg");
@@ -391,6 +391,15 @@ function rangeChart(elId, drillId, rows) {
     bandEl.setAttribute("rx",3); bandEl.setAttribute("fill",band); bandEl.setAttribute("pointer-events","none");
     svg.appendChild(bandEl);
 
+    // mean tick: the tail-sensitive companion to the median dot. In heavy-tailed
+    // citation data the gap between them IS the lottery effect — show both.
+    const mt=document.createElementNS(ns,"line");
+    mt.setAttribute("x1",x(s.mean)); mt.setAttribute("x2",x(s.mean));
+    mt.setAttribute("y1",cy-9); mt.setAttribute("y2",cy+9);
+    mt.setAttribute("stroke",color); mt.setAttribute("stroke-width","2");
+    mt.setAttribute("opacity","0.65"); mt.setAttribute("pointer-events","none");
+    svg.appendChild(mt);
+
     const dot=document.createElementNS(ns,"circle");
     dot.setAttribute("cx",x(s.med)); dot.setAttribute("cy",cy); dot.setAttribute("r",6);
     dot.setAttribute("fill",color); dot.setAttribute("stroke",css("--surface")); dot.setAttribute("stroke-width","2");
@@ -401,6 +410,10 @@ function rangeChart(elId, drillId, rows) {
     ml.setAttribute("pointer-events","none"); ml.textContent=s.med; svg.appendChild(ml);
   });
   host.appendChild(svg);
+  const leg=document.createElement("div");
+  leg.style.cssText="font-size:11px;color:var(--muted);margin-top:2px;";
+  leg.innerHTML="&#9679; median &nbsp;·&nbsp; | mean (tail-sensitive) &nbsp;·&nbsp; band = IQR";
+  host.appendChild(leg);
 }
 
 // ---- drill-down table ----
